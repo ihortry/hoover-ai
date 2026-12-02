@@ -1,0 +1,25 @@
+---
+name: codeql
+
+on:  # yamllint disable-line rule:truthy
+  schedule:
+    # every Wednesday at 18:00 UTC = 20:00 Kyiv (winter time)
+    - cron: "0 18 * * 3"
+  workflow_dispatch:     # allows a manual run from the Actions tab
+
+permissions:
+  contents: read
+
+jobs:
+  codeql:
+    name: CodeQL
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: python
+      - uses: github/codeql-action/analyze@v4

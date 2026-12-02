@@ -20,10 +20,14 @@ class StatusEvidenceTests(unittest.TestCase):
         return display(record, now=130)
 
     def test_return_without_verification_is_not_done(self) -> None:
-        self.assertEqual(self.render_task("COMPLETED")["status_label"], "Returned · unverified")
+        self.assertEqual(
+            self.render_task("COMPLETED")["status_label"], "Returned · unverified"
+        )
 
     def test_verified_completion_is_done(self) -> None:
-        self.assertEqual(self.render_task("COMPLETED", verified=True)["status_label"], "Done")
+        self.assertEqual(
+            self.render_task("COMPLETED", verified=True)["status_label"], "Done"
+        )
 
     def test_approval_is_distinct_from_running(self) -> None:
         rendered = self.render_task("AWAITING_APPROVAL")
@@ -36,9 +40,9 @@ class StatusEvidenceTests(unittest.TestCase):
 
     def test_stage_strips_code_fences_and_extracts_execution_step(self) -> None:
         step_blob = (
-            '```json:execution_steps\n'
+            "```json:execution_steps\n"
             '{"steps":[{"label":"Read config","status":"done"},{"label":"Run checks","status":"running"}]}\n'
-            '```'
+            "```"
         )
         rendered = self.render_task("RUNNING", current_step=step_blob)
         self.assertEqual(rendered["stage"], "Run checks")

@@ -45,11 +45,19 @@ WORKSPACE_ROOT = Path(__file__).resolve().parent
 
 
 def _resolve_state_dir() -> Path:
-    return Path(os.environ.get("HOOVER_STATE_DIR", Path.home() / ".hoover" / "state")).expanduser().resolve()
+    return (
+        Path(os.environ.get("HOOVER_STATE_DIR", Path.home() / ".hoover" / "state"))
+        .expanduser()
+        .resolve()
+    )
 
 
 def _resolve_sandbox_dir() -> Path:
-    return Path(os.environ.get("HOOVER_SANDBOX_DIR", Path.home() / ".hoover" / "sandbox")).expanduser().resolve()
+    return (
+        Path(os.environ.get("HOOVER_SANDBOX_DIR", Path.home() / ".hoover" / "sandbox"))
+        .expanduser()
+        .resolve()
+    )
 
 
 def get_approvals_path() -> Path:
@@ -60,7 +68,12 @@ def get_policy_audit_log_path() -> Path:
     return _resolve_state_dir() / "policy_audit.jsonl"
 
 
-PROTECTED_VAULT_FOLDERS: tuple[str, ...] = ("00-Core", "01-Privacy", "06-Prompts", "_private")
+PROTECTED_VAULT_FOLDERS: tuple[str, ...] = (
+    "00-Core",
+    "01-Privacy",
+    "06-Prompts",
+    "_private",
+)
 
 # Per-process cryptographic secret exclusively for the trusted UI/Notch approval channel.
 _UI_CHANNEL_SECRET: str = secrets.token_hex(32)
@@ -149,22 +162,60 @@ EGRESS_TOOLS: set[str] = {
 
 # Tier 3 (Secrets & credentials) regex rules.
 TIER3_SECRET_PATTERNS: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r"\b(?:sk|pk|rk|ghp|gho|glpat|xoxb|xoxp)-[A-Za-z0-9_\-]{10,}\b"), "[REDACTED_API_KEY]"),
+    (
+        re.compile(r"\b(?:sk|pk|rk|ghp|gho|glpat|xoxb|xoxp)-[A-Za-z0-9_\-]{10,}\b"),
+        "[REDACTED_API_KEY]",
+    ),
     (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), "[REDACTED_PRIVATE_KEY]"),
     (re.compile(r"\b(?:\d[ -]*?){13,19}\b"), "[REDACTED_CARD_OR_ACCOUNT]"),
-    (re.compile(r"\b(?:password|passwd|secret|api_key|token|2fa|otp)\s*[:=]\s*\S+", re.IGNORECASE), "[REDACTED_SECRET]"),
-    (re.compile(r"\b(?:\.pem|\.key|session\.session|\.env\.mail|id_rsa|id_ed25519)\b", re.IGNORECASE), "[REDACTED_CREDENTIAL_FILE]"),
+    (
+        re.compile(
+            r"\b(?:password|passwd|secret|api_key|token|2fa|otp)\s*[:=]\s*\S+",
+            re.IGNORECASE,
+        ),
+        "[REDACTED_SECRET]",
+    ),
+    (
+        re.compile(
+            r"\b(?:\.pem|\.key|session\.session|\.env\.mail|id_rsa|id_ed25519)\b",
+            re.IGNORECASE,
+        ),
+        "[REDACTED_CREDENTIAL_FILE]",
+    ),
 ]
 
 # Tier 2 (Sensitive personal, financial, or government identifier) regex rules.
 TIER2_SENSITIVE_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b"), "[REDACTED_IBAN]"),
     (re.compile(r"\b\d{7}[A-Z]{1,2}\b"), "[REDACTED_TAX_ID]"),
-    (re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"), "[REDACTED_EMAIL]"),
-    (re.compile(r"\b(?:\+?\d{1,3}[\s\-]?)?(?:\(?\d{2,4}\)?[\s\-]?)\d{3,4}[\s\-]?\d{3,4}\b"), "[REDACTED_PHONE]"),
-    (re.compile(r"\b(?:RESIDENCE|PERMIT|NATIONAL)\s*(?:No|Number|#)?\s*[:#]?\s*\d{5,10}\b", re.IGNORECASE), "[REDACTED_ID_NUMBER]"),
-    (re.compile(r"\b(?:INV|INVOICE|PO|CONTRACT)[-\s#]*\d{3,12}\b", re.IGNORECASE), "[REDACTED_DOC_ID]"),
-    (re.compile(r"(?:€|EUR|USD|\$|GBP|£)\s*\d[\d,.]*|\b\d[\d,.]*\s*(?:EUR|USD|GBP)\b", re.IGNORECASE), "[REDACTED_AMOUNT]"),
+    (
+        re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
+        "[REDACTED_EMAIL]",
+    ),
+    (
+        re.compile(
+            r"\b(?:\+?\d{1,3}[\s\-]?)?(?:\(?\d{2,4}\)?[\s\-]?)\d{3,4}[\s\-]?\d{3,4}\b"
+        ),
+        "[REDACTED_PHONE]",
+    ),
+    (
+        re.compile(
+            r"\b(?:RESIDENCE|PERMIT|NATIONAL)\s*(?:No|Number|#)?\s*[:#]?\s*\d{5,10}\b",
+            re.IGNORECASE,
+        ),
+        "[REDACTED_ID_NUMBER]",
+    ),
+    (
+        re.compile(r"\b(?:INV|INVOICE|PO|CONTRACT)[-\s#]*\d{3,12}\b", re.IGNORECASE),
+        "[REDACTED_DOC_ID]",
+    ),
+    (
+        re.compile(
+            r"(?:€|EUR|USD|\$|GBP|£)\s*\d[\d,.]*|\b\d[\d,.]*\s*(?:EUR|USD|GBP)\b",
+            re.IGNORECASE,
+        ),
+        "[REDACTED_AMOUNT]",
+    ),
 ]
 
 TIER2_SENSITIVE_KEYWORDS: tuple[str, ...] = (
@@ -341,7 +392,14 @@ def classify_data_tier(
     path_text = str(source_path or "")
 
     # Highest tier wins: check Tier 3 (secrets & private credential files) first.
-    credential_path_markers = ("_private", ".pem", ".key", "session.session", ".env.mail", "id_rsa")
+    credential_path_markers = (
+        "_private",
+        ".pem",
+        ".key",
+        "session.session",
+        ".env.mail",
+        "id_rsa",
+    )
     if any(marker in path_text for marker in credential_path_markers):
         return "T3"
     for pattern, _ in TIER3_SECRET_PATTERNS:
@@ -349,7 +407,10 @@ def classify_data_tier(
             return "T3"
 
     combined_lower = f"{content} {path_text}".lower()
-    configured_entities = [term.lower() for term in (_configured_sensitive_entities() + (extra_sensitive_terms or []))]
+    configured_entities = [
+        term.lower()
+        for term in (_configured_sensitive_entities() + (extra_sensitive_terms or []))
+    ]
     if any(keyword in combined_lower for keyword in TIER2_SENSITIVE_KEYWORDS) or any(
         entity in combined_lower for entity in configured_entities
     ):
@@ -372,7 +433,9 @@ def redact_outbound_query(
     Returns:
         A 3-tuple of `(sanitized_query, redaction_labels, original_tier)`.
     """
-    original_tier = classify_data_tier(query, extra_sensitive_terms=extra_sensitive_terms)
+    original_tier = classify_data_tier(
+        query, extra_sensitive_terms=extra_sensitive_terms
+    )
     sanitized_text = query or ""
     redaction_labels: list[str] = []
 
@@ -409,15 +472,24 @@ def redact_outbound_query(
     return cleaned_query, redaction_labels, original_tier
 
 
-def _redact_recursive(value: Any, extra_sensitive_terms: list[str] | None = None) -> Any:
+def _redact_recursive(
+    value: Any, extra_sensitive_terms: list[str] | None = None
+) -> Any:
     if isinstance(value, str):
-        cleaned_text, _, _ = redact_outbound_query(value, extra_sensitive_terms=extra_sensitive_terms)
+        cleaned_text, _, _ = redact_outbound_query(
+            value, extra_sensitive_terms=extra_sensitive_terms
+        )
         return cleaned_text
     if isinstance(value, list):
-        return [_redact_recursive(item, extra_sensitive_terms=extra_sensitive_terms) for item in value]
+        return [
+            _redact_recursive(item, extra_sensitive_terms=extra_sensitive_terms)
+            for item in value
+        ]
     if isinstance(value, dict):
         return {
-            key: _redact_recursive(nested_value, extra_sensitive_terms=extra_sensitive_terms)
+            key: _redact_recursive(
+                nested_value, extra_sensitive_terms=extra_sensitive_terms
+            )
             for key, nested_value in value.items()
         }
     return value
@@ -457,7 +529,9 @@ class PolicyDecision:
 
     def format_approval_card(self) -> str:
         """Render a human-readable approval prompt showing the exact bound payload."""
-        payload_json = json.dumps(self.exact_payload or {}, indent=2, ensure_ascii=False)
+        payload_json = json.dumps(
+            self.exact_payload or {}, indent=2, ensure_ascii=False
+        )
         return (
             f"[APPROVAL_REQUIRED | Class {self.action_class} | Approval ID: `{self.approval_id}`]\n"
             f"- What: {self.what}\n"
@@ -478,13 +552,15 @@ def _load_pending_approvals() -> dict[str, dict[str, Any]]:
         return {}
     try:
         return json.loads(approvals_path.read_text(encoding="utf-8"))
-    except Exception:
+    except (OSError, ValueError):
         return {}
 
 
 def _save_pending_approvals(approvals_map: dict[str, dict[str, Any]]) -> None:
     ensure_private_state_dir()
-    encoded_json = json.dumps(approvals_map, indent=2, ensure_ascii=False).encode("utf-8")
+    encoded_json = json.dumps(approvals_map, indent=2, ensure_ascii=False).encode(
+        "utf-8"
+    )
     file_descriptor = os.open(
         str(get_approvals_path()),
         os.O_WRONLY | os.O_CREAT | os.O_TRUNC,
@@ -518,8 +594,10 @@ def payload_digest(tool_name: str, payload: dict[str, Any]) -> str:
 
 
 def _compute_ui_signature(approval_id: str, digest: str) -> str:
-    message = f"{approval_id}:{digest}".encode("utf-8")
-    return hmac.new(_UI_CHANNEL_SECRET.encode("utf-8"), message, hashlib.sha256).hexdigest()
+    message = f"{approval_id}:{digest}".encode()
+    return hmac.new(
+        _UI_CHANNEL_SECRET.encode("utf-8"), message, hashlib.sha256
+    ).hexdigest()
 
 
 def create_approval_request(
@@ -584,18 +662,24 @@ def create_approval_request(
 
 def grant_approval(approval_id: str) -> dict[str, Any] | None:
     """Permanently disabled unauthenticated grant endpoint to prevent model self-approval."""
-    _append_audit_log({"event": "blocked_unauthenticated_grant_approval", "approval_id": approval_id})
+    _append_audit_log(
+        {"event": "blocked_unauthenticated_grant_approval", "approval_id": approval_id}
+    )
     raise PermissionError(
         "Direct grant_approval() without UI channel secret is forbidden. "
         "Use ui_channel_grant_approval() from the trusted UI channel."
     )
 
 
-def ui_channel_grant_approval(approval_id: str, ui_secret: str) -> dict[str, Any] | None:
+def ui_channel_grant_approval(
+    approval_id: str, ui_secret: str
+) -> dict[str, Any] | None:
     """Sign a pending approval from the trusted out-of-band UI/Notch channel."""
     _assert_not_called_from_tool_or_model()
     if not ui_secret or not hmac.compare_digest(ui_secret, _UI_CHANNEL_SECRET):
-        _append_audit_log({"event": "invalid_ui_secret_approval_attempt", "approval_id": approval_id})
+        _append_audit_log(
+            {"event": "invalid_ui_secret_approval_attempt", "approval_id": approval_id}
+        )
         raise PermissionError("Invalid UI channel secret for approval grant.")
 
     approvals_map = _load_pending_approvals()
@@ -612,7 +696,9 @@ def ui_channel_grant_approval(approval_id: str, ui_secret: str) -> dict[str, Any
     return approval_record
 
 
-def _consume_ui_approval_for_payload(tool_name: str, exact_payload: dict[str, Any]) -> str | None:
+def _consume_ui_approval_for_payload(
+    tool_name: str, exact_payload: dict[str, Any]
+) -> str | None:
     """Consume a valid single-use HMAC-signed UI approval matching `(tool_name, exact_payload)`."""
     clean_payload = _strip_spoofable_fields(exact_payload)
     expected_digest = payload_digest(tool_name, clean_payload)
@@ -622,18 +708,29 @@ def _consume_ui_approval_for_payload(tool_name: str, exact_payload: dict[str, An
     approval_record = approvals_map.get(approval_id)
     if not approval_record or approval_record.get("status") != "approved_by_ui":
         return None
-    if approval_record.get("tool_name") != tool_name or approval_record.get("digest") != expected_digest:
+    if (
+        approval_record.get("tool_name") != tool_name
+        or approval_record.get("digest") != expected_digest
+    ):
         return None
 
     expected_signature = _compute_ui_signature(approval_id, expected_digest)
-    if not hmac.compare_digest(str(approval_record.get("ui_sig", "")), expected_signature):
+    if not hmac.compare_digest(
+        str(approval_record.get("ui_sig", "")), expected_signature
+    ):
         return None
 
     approval_record["status"] = "consumed"
     approval_record["ui_sig"] = ""
     approval_record["consumed_at"] = time.time()
     _save_pending_approvals(approvals_map)
-    _append_audit_log({"event": "approval_consumed", "approval_id": approval_id, "tool_name": tool_name})
+    _append_audit_log(
+        {
+            "event": "approval_consumed",
+            "approval_id": approval_id,
+            "tool_name": tool_name,
+        }
+    )
     return approval_id
 
 
@@ -641,7 +738,7 @@ def is_protected_vault_path(target_path: str | Path) -> bool:
     """Return True if `target_path` falls under a read-only protected vault folder."""
     try:
         resolved_path = Path(target_path).expanduser().resolve()
-    except Exception:
+    except (OSError, RuntimeError, ValueError):
         resolved_path = Path(str(target_path))
     return any(folder in resolved_path.parts for folder in PROTECTED_VAULT_FOLDERS)
 
@@ -651,9 +748,13 @@ def _tokens_contain_flag(argument_tokens: list[str], flags: tuple[str, ...]) -> 
     for token in argument_tokens:
         if token in flags or token.split("=", 1)[0] in flags:
             return True
-        if token.startswith("-") and not token.startswith("--") and len(token) > 2:
-            if any(f"-{flag_char}" in flags for flag_char in token[1:]):
-                return True
+        if (
+            token.startswith("-")
+            and not token.startswith("--")
+            and len(token) > 2
+            and any(f"-{flag_char}" in flags for flag_char in token[1:])
+        ):
+            return True
     return False
 
 
@@ -664,21 +765,26 @@ def _is_read_only_command_segment(command_segment: str) -> bool:
         matches_prefix = (
             command_segment == allowed_prefix
             or command_segment.startswith(allowed_prefix + " ")
-            or (allowed_prefix.endswith("/") and command_segment.startswith(allowed_prefix))
+            or (
+                allowed_prefix.endswith("/")
+                and command_segment.startswith(allowed_prefix)
+            )
         )
         if not matches_prefix:
             continue
 
         for command_name, forbidden_flags in READ_ONLY_FORBIDDEN_FLAGS.items():
-            if (command_segment == command_name or command_segment.startswith(command_name + " ")) and _tokens_contain_flag(
-                tokens[1:], forbidden_flags
-            ):
+            if (
+                command_segment == command_name
+                or command_segment.startswith(command_name + " ")
+            ) and _tokens_contain_flag(tokens[1:], forbidden_flags):
                 return False
 
         for command_name, required_flags in READ_ONLY_REQUIRED_FLAGS.items():
-            if (command_segment == command_name or command_segment.startswith(command_name + " ")) and not _tokens_contain_flag(
-                tokens[1:], required_flags
-            ):
+            if (
+                command_segment == command_name
+                or command_segment.startswith(command_name + " ")
+            ) and not _tokens_contain_flag(tokens[1:], required_flags):
                 return False
 
         return True
@@ -690,7 +796,10 @@ def is_read_only_cli_command(command: str) -> bool:
     cleaned_command = (command or "").strip()
     if not cleaned_command:
         return True
-    if any(shell_operator in cleaned_command for shell_operator in (">", "$(", "`", "\n", "<(")):
+    if any(
+        shell_operator in cleaned_command
+        for shell_operator in (">", "$(", "`", "\n", "<(")
+    ):
         return False
 
     command_segments = [
@@ -717,7 +826,13 @@ def evaluate_cli_command(
 
     for forbidden_pattern in FORBIDDEN_CLI_PATTERNS:
         if re.search(forbidden_pattern, cleaned_command, re.IGNORECASE):
-            _append_audit_log({"event": "cli_blocked", "command": cleaned_command, "pattern": forbidden_pattern})
+            _append_audit_log(
+                {
+                    "event": "cli_blocked",
+                    "command": cleaned_command,
+                    "pattern": forbidden_pattern,
+                }
+            )
             return PolicyDecision(
                 allowed=False,
                 action_class="F",
@@ -729,7 +844,13 @@ def evaluate_cli_command(
             )
 
     if is_read_only_cli_command(cleaned_command):
-        _append_audit_log({"event": "cli_auto_readonly", "command": cleaned_command, "working_dir": working_dir})
+        _append_audit_log(
+            {
+                "event": "cli_auto_readonly",
+                "command": cleaned_command,
+                "working_dir": working_dir,
+            }
+        )
         return PolicyDecision(
             allowed=True,
             action_class="A",
@@ -766,7 +887,9 @@ def evaluate_cli_command(
     )
 
 
-def evaluate_tool_call(tool_name: str, tool_args: dict[str, Any] | None = None) -> PolicyDecision:
+def evaluate_tool_call(
+    tool_name: str, tool_args: dict[str, Any] | None = None
+) -> PolicyDecision:
     """Central deterministic policy gate invoked before every tool execution."""
     sanitized_args = _strip_spoofable_fields(tool_args)
 
@@ -785,8 +908,15 @@ def evaluate_tool_call(tool_name: str, tool_args: dict[str, Any] | None = None) 
     action_class = TOOL_ACTION_CLASSES[tool_name]
 
     # Block direct writes to protected governance/privacy/prompt folders.
-    if tool_name in ("append_vault_note", "update_user_memory", "learn_algorithm_sop", "patch_workspace_code"):
-        target_path = str(sanitized_args.get("note_path") or sanitized_args.get("file_path") or "")
+    if tool_name in (
+        "append_vault_note",
+        "update_user_memory",
+        "learn_algorithm_sop",
+        "patch_workspace_code",
+    ):
+        target_path = str(
+            sanitized_args.get("note_path") or sanitized_args.get("file_path") or ""
+        )
         if target_path and is_protected_vault_path(target_path):
             return PolicyDecision(
                 allowed=False,
@@ -805,11 +935,15 @@ def evaluate_tool_call(tool_name: str, tool_args: dict[str, Any] | None = None) 
         )
 
     # Drafting an email locally is Class B (reversible); sending is Class D (external side effect).
-    if tool_name == "draft_or_send_email" and not bool((tool_args or {}).get("send_immediately", False)):
+    if tool_name == "draft_or_send_email" and not bool(
+        (tool_args or {}).get("send_immediately", False)
+    ):
         action_class = "B"
 
     if action_class in ("D", "E"):
-        consumed_approval_id = _consume_ui_approval_for_payload(tool_name, sanitized_args)
+        consumed_approval_id = _consume_ui_approval_for_payload(
+            tool_name, sanitized_args
+        )
         if consumed_approval_id:
             return PolicyDecision(
                 allowed=True,
@@ -818,7 +952,11 @@ def evaluate_tool_call(tool_name: str, tool_args: dict[str, Any] | None = None) 
                 approval_id=consumed_approval_id,
                 reason=f"Executed Class {action_class} tool `{tool_name}` with single-use UI approval.",
                 what=f"Execute `{tool_name}`",
-                where=str(sanitized_args.get("file_path") or sanitized_args.get("to") or WORKSPACE_ROOT),
+                where=str(
+                    sanitized_args.get("file_path")
+                    or sanitized_args.get("to")
+                    or WORKSPACE_ROOT
+                ),
                 exact_payload=sanitized_args,
             )
 
@@ -826,7 +964,11 @@ def evaluate_tool_call(tool_name: str, tool_args: dict[str, Any] | None = None) 
             tool_name=tool_name,
             action_class=action_class,
             what=f"Execute Class {action_class} action `{tool_name}`",
-            where=str(sanitized_args.get("file_path") or sanitized_args.get("to") or WORKSPACE_ROOT),
+            where=str(
+                sanitized_args.get("file_path")
+                or sanitized_args.get("to")
+                or WORKSPACE_ROOT
+            ),
             exact_payload=sanitized_args,
             reason=f"Action Class {action_class} (`{tool_name}`) requires explicit out-of-band approval of the exact payload.",
             cost="$0.00 (local)",
@@ -835,10 +977,14 @@ def evaluate_tool_call(tool_name: str, tool_args: dict[str, Any] | None = None) 
                 if tool_name in ("patch_workspace_code", "rollback_last_checkpoint")
                 else "External or UI side-effect"
             ),
-            how_to_undo="rollback_last_checkpoint()" if action_class == "E" else "Manual reversal required",
+            how_to_undo="rollback_last_checkpoint()"
+            if action_class == "E"
+            else "Manual reversal required",
         )
 
-    _append_audit_log({"event": f"tool_class_{action_class.lower()}", "tool_name": tool_name})
+    _append_audit_log(
+        {"event": f"tool_class_{action_class.lower()}", "tool_name": tool_name}
+    )
     return PolicyDecision(
         allowed=True,
         action_class=action_class,

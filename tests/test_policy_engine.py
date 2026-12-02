@@ -31,15 +31,27 @@ class PolicyEngineTests(unittest.TestCase):
         self._temp_dir.cleanup()
 
     def test_unclassified_tool_is_denied_by_default(self) -> None:
-        decision = policy_engine.evaluate_tool_call("unregistered_tool", {"arg": "value"})
+        decision = policy_engine.evaluate_tool_call(
+            "unregistered_tool", {"arg": "value"}
+        )
         self.assertFalse(decision.allowed)
         self.assertEqual(decision.action_class, "UNCLASSIFIED")
 
     def test_read_only_cli_chains_and_forbidden_flags(self) -> None:
         self.assertTrue(policy_engine.is_read_only_cli_command("git status && ls -la"))
-        self.assertTrue(policy_engine.is_read_only_cli_command("codesign -dv /Applications/Example.app"))
-        self.assertFalse(policy_engine.is_read_only_cli_command("codesign -d -s - /Applications/Example.app"))
-        self.assertFalse(policy_engine.is_read_only_cli_command("git branch -D feature"))
+        self.assertTrue(
+            policy_engine.is_read_only_cli_command(
+                "codesign -dv /Applications/Example.app"
+            )
+        )
+        self.assertFalse(
+            policy_engine.is_read_only_cli_command(
+                "codesign -d -s - /Applications/Example.app"
+            )
+        )
+        self.assertFalse(
+            policy_engine.is_read_only_cli_command("git branch -D feature")
+        )
         self.assertFalse(policy_engine.is_read_only_cli_command("ls -la | xargs rm -f"))
         self.assertFalse(policy_engine.is_read_only_cli_command("echo hi > file.txt"))
 
@@ -67,7 +79,9 @@ class PolicyEngineTests(unittest.TestCase):
 
         # Wrong UI secret is rejected.
         with self.assertRaises(PermissionError):
-            policy_engine.ui_channel_grant_approval(initial.approval_id or "", "wrong-secret")
+            policy_engine.ui_channel_grant_approval(
+                initial.approval_id or "", "wrong-secret"
+            )
 
         # Valid UI secret grants single-use approval for the exact payload only.
         ui_secret = policy_engine.get_ui_channel_secret()

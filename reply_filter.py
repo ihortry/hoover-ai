@@ -19,18 +19,61 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-UI_CARD_FENCE_LANGUAGES: tuple[str, ...] = ("json:file_candidates", "json:execution_steps")
+UI_CARD_FENCE_LANGUAGES: tuple[str, ...] = (
+    "json:file_candidates",
+    "json:execution_steps",
+)
 
 # Commands unlikely to appear as the first word of ordinary English/Ukrainian prose.
 STRONG_SHELL_COMMANDS: set[str] = {
-    "sudo", "tccutil", "codesign", "defaults", "brew", "pip", "pip3", "npm", "npx", "git", "chmod", "chown",
-    "curl", "wget", "osascript", "launchctl", "xattr", "killall", "pkill", "plutil", "spctl", "security",
-    "csrutil", "ollama", "python", "python3", "mkdir", "export", "source", "grep", "rm", "mv", "cp",
+    "sudo",
+    "tccutil",
+    "codesign",
+    "defaults",
+    "brew",
+    "pip",
+    "pip3",
+    "npm",
+    "npx",
+    "git",
+    "chmod",
+    "chown",
+    "curl",
+    "wget",
+    "osascript",
+    "launchctl",
+    "xattr",
+    "killall",
+    "pkill",
+    "plutil",
+    "spctl",
+    "security",
+    "csrutil",
+    "ollama",
+    "python",
+    "python3",
+    "mkdir",
+    "export",
+    "source",
+    "grep",
+    "rm",
+    "mv",
+    "cp",
 }
 
 # Ambiguous words that only count as shell commands when paired with shell-like flags/paths/operators.
 WEAK_SHELL_COMMANDS: set[str] = {
-    "open", "cd", "ls", "cat", "echo", "tail", "head", "find", "touch", "kill", "make",
+    "open",
+    "cd",
+    "ls",
+    "cat",
+    "echo",
+    "tail",
+    "head",
+    "find",
+    "touch",
+    "kill",
+    "make",
 }
 
 _SHELL_ARGUMENT_PREFIX = re.compile(r"^(?:-|/|~|\$|\.|\"|')")
@@ -107,7 +150,9 @@ def split_segments(text: str) -> list[Segment]:
         if fence_match:
             fence_language = fence_match.group(1)
             end_index = line_index + 1
-            while end_index < len(lines) and not lines[end_index].strip().startswith("```"):
+            while end_index < len(lines) and not lines[end_index].strip().startswith(
+                "```"
+            ):
                 end_index += 1
             body_lines = lines[line_index + 1 : end_index]
             full_block = "\n".join(lines[line_index : end_index + 1])
@@ -115,7 +160,13 @@ def split_segments(text: str) -> list[Segment]:
             if fence_language in UI_CARD_FENCE_LANGUAGES:
                 segments.append(Segment("card", full_block))
             else:
-                segments.append(Segment("code", "\n".join(body_lines), _count_non_empty_lines(body_lines)))
+                segments.append(
+                    Segment(
+                        "code",
+                        "\n".join(body_lines),
+                        _count_non_empty_lines(body_lines),
+                    )
+                )
             line_index = end_index + 1
             continue
 
@@ -125,7 +176,13 @@ def split_segments(text: str) -> list[Segment]:
                 end_index += 1
             command_lines = lines[line_index:end_index]
             flush_prose()
-            segments.append(Segment("code", "\n".join(command_lines), _count_non_empty_lines(command_lines)))
+            segments.append(
+                Segment(
+                    "code",
+                    "\n".join(command_lines),
+                    _count_non_empty_lines(command_lines),
+                )
+            )
             line_index = end_index
             continue
 
@@ -139,7 +196,11 @@ def split_segments(text: str) -> list[Segment]:
                     break
             json_lines = lines[line_index:end_index]
             flush_prose()
-            segments.append(Segment("code", "\n".join(json_lines), _count_non_empty_lines(json_lines)))
+            segments.append(
+                Segment(
+                    "code", "\n".join(json_lines), _count_non_empty_lines(json_lines)
+                )
+            )
             line_index = end_index
             continue
 
@@ -152,7 +213,9 @@ def split_segments(text: str) -> list[Segment]:
 
 def speech_text(text: str) -> str:
     """Return only prose segments safe for TTS playback (never code, commands, JSON, or cards)."""
-    return "\n".join(segment.text for segment in split_segments(text) if segment.kind == "prose").strip()
+    return "\n".join(
+        segment.text for segment in split_segments(text) if segment.kind == "prose"
+    ).strip()
 
 
 class SpeechStreamFilter:
@@ -171,7 +234,11 @@ class SpeechStreamFilter:
 
     def _classify_line(self, line: str, is_final: bool) -> str | None:
         stripped = line.strip()
-        if self._inside_code_fence or self._json_bracket_depth > 0 or stripped.startswith("`"):
+        if (
+            self._inside_code_fence
+            or self._json_bracket_depth > 0
+            or stripped.startswith("`")
+        ):
             return None
         if not stripped:
             return "prose" if is_final or line.endswith(" ") else None
@@ -199,8 +266,12 @@ class SpeechStreamFilter:
             return ""
         if self._inside_code_fence:
             return ""
-        if self._json_bracket_depth > 0 or (_starts_json_block(stripped) and not self._line_released):
-            self._json_bracket_depth = max(0, self._json_bracket_depth + _bracket_depth_delta(stripped))
+        if self._json_bracket_depth > 0 or (
+            _starts_json_block(stripped) and not self._line_released
+        ):
+            self._json_bracket_depth = max(
+                0, self._json_bracket_depth + _bracket_depth_delta(stripped)
+            )
             return ""
         if self._line_released:
             return "\n"
@@ -230,9 +301,17 @@ class SpeechStreamFilter:
         """Flush any remaining buffered prose at end-of-stream."""
         remaining_line = self._current_line
         self._current_line = ""
-        if self._inside_code_fence or self._json_bracket_depth > 0 or self._line_released:
+        if (
+            self._inside_code_fence
+            or self._json_bracket_depth > 0
+            or self._line_released
+        ):
             return ""
-        return remaining_line if self._classify_line(remaining_line, is_final=True) == "prose" else ""
+        return (
+            remaining_line
+            if self._classify_line(remaining_line, is_final=True) == "prose"
+            else ""
+        )
 
 
 # Guard against self-initiated permission, code-signing, app-bundle, or macOS setting changes (EN + UK).
@@ -265,7 +344,9 @@ def proposes_system_change(text: str) -> bool:
     return bool(_SYSTEM_CHANGE_PATTERN.search(text or ""))
 
 
-def finalize_reply(text: str, language: str = "en", source: str = "chat") -> dict[str, object]:
+def finalize_reply(
+    text: str, language: str = "en", source: str = "chat"
+) -> dict[str, object]:
     """Final deterministic gate before a reply is shown or spoken.
 
     If `text` proposes a system/permission change, replaces it with a fixed notice

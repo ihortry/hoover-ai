@@ -58,7 +58,12 @@ MEMORY_PRESSURE_LABELS: dict[int, str] = {
     4: "critical",
 }
 
-APP_PROCESS_MARKERS: tuple[str, ...] = ("Hoover_AI.app", "hoover_ui.py", "notch_hud.py", "hoover_bar.py")
+APP_PROCESS_MARKERS: tuple[str, ...] = (
+    "Hoover_AI.app",
+    "hoover_ui.py",
+    "notch_hud.py",
+    "hoover_bar.py",
+)
 MODEL_RUNNER_MARKERS: tuple[str, ...] = ("ollama runner",)
 
 
@@ -78,7 +83,7 @@ def memory_pressure() -> str:
             check=False,
         ).stdout.strip()
         return pressure_label(int(output))
-    except Exception:
+    except (OSError, subprocess.SubprocessError, ValueError):
         return "unknown"
 
 
@@ -95,7 +100,7 @@ def swap_used_bytes() -> int:
         used_token = output.split("used =")[1].split()[0]
         unit_multipliers = {"K": 1024, "M": 1024**2, "G": 1024**3}
         return int(float(used_token[:-1]) * unit_multipliers[used_token[-1]])
-    except Exception:
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError, KeyError):
         return 0
 
 
@@ -118,7 +123,7 @@ def _list_running_processes() -> list[tuple[int, str]]:
             timeout=2,
             check=False,
         ).stdout
-    except Exception:
+    except (OSError, subprocess.SubprocessError):
         return []
 
     processes: list[tuple[int, str]] = []
@@ -138,7 +143,10 @@ def footprint_by_group(extra_pids: tuple[int, ...] = ()) -> dict[str, int]:
         group_name = None
         if any(marker in command_line for marker in MODEL_RUNNER_MARKERS):
             group_name = "model"
-        elif any(marker in command_line for marker in APP_PROCESS_MARKERS) or process_id in extra_pids:
+        elif (
+            any(marker in command_line for marker in APP_PROCESS_MARKERS)
+            or process_id in extra_pids
+        ):
             group_name = "hoover"
 
         if group_name and process_id not in seen_pids:

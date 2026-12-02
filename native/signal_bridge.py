@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import os
 import signal
-from typing import Callable
+from collections.abc import Callable
 
 import Foundation
 import objc
@@ -31,7 +31,7 @@ class _SignalPipeObserver(Foundation.NSObject):
     """Cocoa notification observer that drains the CPython signal wakeup pipe."""
 
     def initWithHandle_fd_(self, file_handle, read_fd: int):
-        self = objc.super(_SignalPipeObserver, self).init()
+        self = objc.super(_SignalPipeObserver, self).init()  # noqa: PLW0642 - PyObjC init idiom
         if self is None:
             return None
         self.file_handle = file_handle
@@ -63,7 +63,11 @@ def install(
     for sig in signals:
         signal.signal(sig, handler)
 
-    file_handle = Foundation.NSFileHandle.alloc().initWithFileDescriptor_closeOnDealloc_(read_fd, False)
+    file_handle = (
+        Foundation.NSFileHandle.alloc().initWithFileDescriptor_closeOnDealloc_(
+            read_fd, False
+        )
+    )
     observer = _SignalPipeObserver.alloc().initWithHandle_fd_(file_handle, read_fd)
     Foundation.NSNotificationCenter.defaultCenter().addObserver_selector_name_object_(
         observer,

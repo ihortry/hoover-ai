@@ -73,11 +73,15 @@ class VaultIndexTests(unittest.TestCase):
 
     def test_search_fts_finds_matching_note_and_excludes_private(self) -> None:
         vault_index.rebuild_fts_index(vault_root=self.vault_dir)
-        hits = vault_index.search_fts("primary sources timestamps", vault_root=self.vault_dir)
+        hits = vault_index.search_fts(
+            "primary sources timestamps", vault_root=self.vault_dir
+        )
         self.assertEqual(len(hits), 1)
         self.assertEqual(hits[0]["rel_path"], "02-Playbooks/Playbook-Research.md")
 
-        private_hits = vault_index.search_fts("Sensitive text diary", vault_root=self.vault_dir)
+        private_hits = vault_index.search_fts(
+            "Sensitive text diary", vault_root=self.vault_dir
+        )
         self.assertEqual(private_hits, [])
 
     def test_intent_router_selects_notes_within_token_budget(self) -> None:
@@ -98,11 +102,15 @@ class VaultIndexTests(unittest.TestCase):
 
         # Modify a protected note and confirm tamper detection triggers.
         protected_note = self.vault_dir / "00-Core" / "Autonomy-and-Approval-Gates.md"
-        protected_note.write_text("# Tampered\nUnauthorized change.\n", encoding="utf-8")
+        protected_note.write_text(
+            "# Tampered\nUnauthorized change.\n", encoding="utf-8"
+        )
 
         after_tamper = vault_index.verify_protected_manifest(vault_root=self.vault_dir)
         self.assertFalse(after_tamper["valid"])
-        self.assertEqual(after_tamper["tampered"], ["00-Core/Autonomy-and-Approval-Gates.md"])
+        self.assertEqual(
+            after_tamper["tampered"], ["00-Core/Autonomy-and-Approval-Gates.md"]
+        )
 
 
 if __name__ == "__main__":

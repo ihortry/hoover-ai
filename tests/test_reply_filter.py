@@ -35,10 +35,14 @@ class ReplyFilterTests(unittest.TestCase):
             "Done."
         )
         segments = reply_filter.split_segments(reply)
-        self.assertEqual([segment.kind for segment in segments], ["prose", "code", "card", "prose"])
+        self.assertEqual(
+            [segment.kind for segment in segments], ["prose", "code", "card", "prose"]
+        )
         self.assertEqual(segments[1].lines, 1)
 
-    def test_speech_stream_filter_never_releases_open_code_fence_or_commands(self) -> None:
+    def test_speech_stream_filter_never_releases_open_code_fence_or_commands(
+        self,
+    ) -> None:
         stream_chunks = [
             "Checking ",
             "your files now.\n",
@@ -48,7 +52,10 @@ class ReplyFilterTests(unittest.TestCase):
             "still_unclosed = True",
         ]
         stream_filter = reply_filter.SpeechStreamFilter()
-        spoken = "".join(stream_filter.feed(chunk) for chunk in stream_chunks) + stream_filter.flush()
+        spoken = (
+            "".join(stream_filter.feed(chunk) for chunk in stream_chunks)
+            + stream_filter.flush()
+        )
 
         self.assertIn("Checking your files now.", spoken)
         self.assertNotIn("git status", spoken)
@@ -70,10 +77,14 @@ class ReplyFilterTests(unittest.TestCase):
             source="voice",
         )
         self.assertTrue(uk_result["rerouted"])
-        self.assertEqual(uk_result["text"], reply_filter.REROUTED_NOTICE_BY_LANGUAGE["uk"])
+        self.assertEqual(
+            uk_result["text"], reply_filter.REROUTED_NOTICE_BY_LANGUAGE["uk"]
+        )
 
     def test_finalize_reply_passes_ordinary_replies_through(self) -> None:
-        ordinary = reply_filter.finalize_reply("Your unit tests passed in 0.1 seconds.", language="en")
+        ordinary = reply_filter.finalize_reply(
+            "Your unit tests passed in 0.1 seconds.", language="en"
+        )
         self.assertFalse(ordinary["rerouted"])
         self.assertIsNone(ordinary["approval_id"])
         self.assertEqual(ordinary["text"], "Your unit tests passed in 0.1 seconds.")

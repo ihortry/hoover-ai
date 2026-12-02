@@ -16,11 +16,19 @@ import AppKit
 import Foundation
 import Quartz
 
-CONCAVE_EAR_RADIUS: float = 8.0      # Concave corner radius joining the shell to the top screen edge
+CONCAVE_EAR_RADIUS: float = (
+    8.0  # Concave corner radius joining the shell to the top screen edge
+)
 EXPANDED_BOTTOM_RADIUS: float = 18.0  # Bottom corner radius in expanded/idle HUD states
-COLLAPSED_NOTCH_RADIUS: float = 9.0   # Bottom corner radius when collapsed around the notch
-FALLBACK_PILL_WIDTH: float = 180.0    # Centered top-pill width on external/non-notched displays
-COLLAPSED_BORDER_WIDTH: float = 2.0   # Extra margin so the highlight stroke clears the hardware notch
+COLLAPSED_NOTCH_RADIUS: float = (
+    9.0  # Bottom corner radius when collapsed around the notch
+)
+FALLBACK_PILL_WIDTH: float = (
+    180.0  # Centered top-pill width on external/non-notched displays
+)
+COLLAPSED_BORDER_WIDTH: float = (
+    2.0  # Extra margin so the highlight stroke clears the hardware notch
+)
 
 
 @dataclass(frozen=True)
@@ -52,9 +60,19 @@ def notch_rect(screen) -> NotchRect:
     screen_frame = screen.frame()
     screen_top_y = float(screen_frame.origin.y + screen_frame.size.height)
 
-    top_safe_inset = float(screen.safeAreaInsets().top) if hasattr(screen, "safeAreaInsets") else 0.0
-    left_aux_area = screen.auxiliaryTopLeftArea() if hasattr(screen, "auxiliaryTopLeftArea") else None
-    right_aux_area = screen.auxiliaryTopRightArea() if hasattr(screen, "auxiliaryTopRightArea") else None
+    top_safe_inset = (
+        float(screen.safeAreaInsets().top) if hasattr(screen, "safeAreaInsets") else 0.0
+    )
+    left_aux_area = (
+        screen.auxiliaryTopLeftArea()
+        if hasattr(screen, "auxiliaryTopLeftArea")
+        else None
+    )
+    right_aux_area = (
+        screen.auxiliaryTopRightArea()
+        if hasattr(screen, "auxiliaryTopRightArea")
+        else None
+    )
 
     if (
         top_safe_inset > 0
@@ -75,7 +93,9 @@ def notch_rect(screen) -> NotchRect:
             )
 
     visible_frame = screen.visibleFrame()
-    menu_bar_height = screen_top_y - float(visible_frame.origin.y + visible_frame.size.height)
+    menu_bar_height = screen_top_y - float(
+        visible_frame.origin.y + visible_frame.size.height
+    )
     pill_height = menu_bar_height if menu_bar_height > 0 else 24.0
     screen_mid_x = float(screen_frame.origin.x + screen_frame.size.width / 2.0)
     return NotchRect(
@@ -92,14 +112,24 @@ def shell_frame(notch: NotchRect, content_width: float, content_height: float):
     body_width = max(content_width, notch.width)
     total_width = body_width + 2.0 * CONCAVE_EAR_RADIUS
     total_height = notch.height + content_height
-    return Foundation.NSMakeRect(round(notch.mid_x - total_width / 2.0), notch.max_y - total_height, total_width, total_height)
+    return Foundation.NSMakeRect(
+        round(notch.mid_x - total_width / 2.0),
+        notch.max_y - total_height,
+        total_width,
+        total_height,
+    )
 
 
 def collapsed_frame(notch: NotchRect):
     """Compute the collapsed window frame hugging the hardware notch silhouette."""
     total_width = notch.width + 2.0 * CONCAVE_EAR_RADIUS + 2.0 * COLLAPSED_BORDER_WIDTH
     total_height = notch.height + COLLAPSED_BORDER_WIDTH
-    return Foundation.NSMakeRect(round(notch.mid_x - total_width / 2.0), notch.max_y - total_height, total_width, total_height)
+    return Foundation.NSMakeRect(
+        round(notch.mid_x - total_width / 2.0),
+        notch.max_y - total_height,
+        total_width,
+        total_height,
+    )
 
 
 def bottom_radius_for(current_height: float, notch_height: float) -> float:

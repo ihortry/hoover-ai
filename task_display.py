@@ -123,21 +123,29 @@ def _format_stage_text(raw_stage: Any) -> str:
     cleaned_text = str(raw_stage or "")
 
     # If the stage includes structured execution steps, display the latest active step label.
-    steps_match = re.search(r"```json:execution_steps\s*(\{.*?\})\s*```", cleaned_text, re.DOTALL)
+    steps_match = re.search(
+        r"```json:execution_steps\s*(\{.*?\})\s*```", cleaned_text, re.DOTALL
+    )
     if steps_match:
         try:
             steps = json.loads(steps_match.group(1)).get("steps", [])
             unfinished_steps = [
-                step for step in steps if step.get("status") not in ("done", "completed")
+                step
+                for step in steps
+                if step.get("status") not in ("done", "completed")
             ] or steps
-            cleaned_text = unfinished_steps[-1].get("label", "") if unfinished_steps else ""
-        except Exception:
+            cleaned_text = (
+                unfinished_steps[-1].get("label", "") if unfinished_steps else ""
+            )
+        except (ValueError, AttributeError, TypeError):
             cleaned_text = re.sub(r"```.*?```", "", cleaned_text, flags=re.DOTALL)
 
     cleaned_text = re.sub(r"```.*?(```|$)", "", cleaned_text, flags=re.DOTALL)
     cleaned_text = re.sub(r"\s*\[Source:[^\]]*\]", "", cleaned_text)
     # Turn Markdown wikilinks like [[Folder/NoteName.md|Alias]] into plain "NoteName".
-    cleaned_text = re.sub(r"\[\[(?:[^\]|]*/)?([^\]|]+?)(?:\.md)?(?:\|[^\]]*)?\]\]", r"\1", cleaned_text)
+    cleaned_text = re.sub(
+        r"\[\[(?:[^\]|]*/)?([^\]|]+?)(?:\.md)?(?:\|[^\]]*)?\]\]", r"\1", cleaned_text
+    )
     cleaned_text = re.sub(
         r"^\s*\[(?:Report saved to )?([^\]|]*?)(?:\s*\|[^\]]*)?\]\s*",
         lambda match: f"Saved {match.group(1).split('/')[-1]}. ",
@@ -207,7 +215,9 @@ def display(task_record: dict[str, Any], now: float | None = None) -> dict[str, 
     section_name = section(task_record)
 
     start_timestamp = float(task_record.get("start_time") or current_time)
-    end_timestamp = float(task_record.get("end_time") or task_record.get("heartbeat") or start_timestamp)
+    end_timestamp = float(
+        task_record.get("end_time") or task_record.get("heartbeat") or start_timestamp
+    )
     duration_seconds = (
         current_time - start_timestamp
         if status_code in ACTIVE_STATUSES
@@ -228,20 +238,27 @@ def display(task_record: dict[str, Any], now: float | None = None) -> dict[str, 
     )
     stage_summary = _format_stage_text(raw_stage)
     if status_code == "FAILED":
-        stage_summary = _format_stage_text(
-            task_record.get("error") or task_record.get("current_step")
-        ) or "Failed"
+        stage_summary = (
+            _format_stage_text(
+                task_record.get("error") or task_record.get("current_step")
+            )
+            or "Failed"
+        )
 
     is_verified = bool(task_record.get("verified"))
     if status_code == "COMPLETED" and not is_verified:
         status_label = "Returned · unverified"
     else:
-        status_label = STATUS_DISPLAY_LABELS.get(status_code, status_code.title() or "Unknown")
+        status_label = STATUS_DISPLAY_LABELS.get(
+            status_code, status_code.title() or "Unknown"
+        )
 
-    progress_percent = max(0, min(100, int(float(task_record.get("progress_pct") or 0))))
-    should_watch = (
-        section_name in ("active", "approval")
-        or (section_name == "failed" and current_time - end_timestamp < FAILED_WATCH_WINDOW_SECONDS)
+    progress_percent = max(
+        0, min(100, int(float(task_record.get("progress_pct") or 0)))
+    )
+    should_watch = section_name in ("active", "approval") or (
+        section_name == "failed"
+        and current_time - end_timestamp < FAILED_WATCH_WINDOW_SECONDS
     )
 
     return {
@@ -259,6 +276,11 @@ def display(task_record: dict[str, Any], now: float | None = None) -> dict[str, 
     }
 
 
-def with_display(task_records: list[dict[str, Any]], now: float | None = None) -> list[dict[str, Any]]:
+def with_display(
+    task_records: list[dict[str, Any]], now: float | None = None
+) -> list[dict[str, Any]]:
     """Return shallow copies of task records enriched with a `display` presentation block."""
-    return [{**task_record, "display": display(task_record, now)} for task_record in task_records]
+    return [
+        {**task_record, "display": display(task_record, now)}
+        for task_record in task_records
+    ]

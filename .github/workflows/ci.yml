@@ -1,46 +1,47 @@
+---
 name: ci
 
-on:
-    push:
-        branches: [main]
-    pull_request:
+on:  # yamllint disable-line rule:truthy
+  push:
+    branches: [main]
+  pull_request:
 
 concurrency:
-    group: tests-${{ github.ref }}
-    cancel-in-progress: true
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
-    contents: read
+  contents: read
 
 jobs:
-    format:
-        name: Format
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v5
-            - uses: actions/setup-python@v6
-              with:
-                python-version: "3.12"
-            - run: pip install ruff
-            - run: ruff format --check .
-    
-    lint:
-        name: Lint
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v6
-            - uses: actions/setup-python@v6
-              with:
-                python-version: "3.12"
-            - run: pip install ruff
-            - run: ruff check .
-    
-    tests:
-        name: tesing
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v6
-            - uses: actions/setup-python@v6
-              with:
-                python-version: "3.12"
-            - run:  python -m unittest discover -s tests -v
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - run: ruff format --check .
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - run: ruff check .
+
+  tests:
+    name: tesing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -v

@@ -38,18 +38,28 @@ def run_task_display_demo() -> None:
             },
             now=130,
         )
-        print(f"  {rendered['title']}: {rendered['status_label']} [{rendered['section']}]")
+        print(
+            f"  {rendered['title']}: {rendered['status_label']} [{rendered['section']}]"
+        )
 
 
 def run_policy_engine_demo() -> None:
     print("\n== 2. Deterministic Policy & Privacy Gate (policy_engine.py) ==")
     denied = policy_engine.evaluate_tool_call("unknown_custom_tool", {"x": 1})
-    print(f"  Unclassified tool -> allowed={denied.allowed}, class={denied.action_class}")
+    print(
+        f"  Unclassified tool -> allowed={denied.allowed}, class={denied.action_class}"
+    )
 
-    readonly = policy_engine.evaluate_tool_call("run_cli_command", {"command": "git status && ls -la"})
-    print(f"  Read-only CLI     -> allowed={readonly.allowed}, class={readonly.action_class}")
+    readonly = policy_engine.evaluate_tool_call(
+        "run_cli_command", {"command": "git status && ls -la"}
+    )
+    print(
+        f"  Read-only CLI     -> allowed={readonly.allowed}, class={readonly.action_class}"
+    )
 
-    mutating = policy_engine.evaluate_tool_call("run_cli_command", {"command": "rm -f draft.txt"})
+    mutating = policy_engine.evaluate_tool_call(
+        "run_cli_command", {"command": "rm -f draft.txt"}
+    )
     print(
         f"  Mutating CLI      -> allowed={mutating.allowed}, class={mutating.action_class}, "
         f"requires_approval={mutating.requires_approval} ({mutating.approval_id})"
@@ -57,12 +67,18 @@ def run_policy_engine_demo() -> None:
 
     ui_secret = policy_engine.get_ui_channel_secret()
     policy_engine.ui_channel_grant_approval(mutating.approval_id or "", ui_secret)
-    approved = policy_engine.evaluate_tool_call("run_cli_command", {"command": "rm -f draft.txt"})
-    print(f"  After UI approval -> allowed={approved.allowed}, single-use id={approved.approval_id}")
+    approved = policy_engine.evaluate_tool_call(
+        "run_cli_command", {"command": "rm -f draft.txt"}
+    )
+    print(
+        f"  After UI approval -> allowed={approved.allowed}, single-use id={approved.approval_id}"
+    )
 
     redacted_args = policy_engine.redact_egress_tool_args(
         "web_search",
-        {"query": "Check invoice INV-2048 for alice@example.com with token sk-1234567890abcdef"},
+        {
+            "query": "Check invoice INV-2048 for alice@example.com with token sk-1234567890abcdef"
+        },
     )
     print(f"  Egress redaction  -> {redacted_args['query']!r}")
 
@@ -81,7 +97,9 @@ def run_reply_filter_demo() -> None:
 
     system_proposal = "Run sudo tccutil reset ScreenCapture and re-sign the app bundle."
     gated = reply_filter.finalize_reply(system_proposal, language="en", source="demo")
-    print(f"  System-change gate-> rerouted={gated['rerouted']}, approval_id={gated['approval_id']}")
+    print(
+        f"  System-change gate-> rerouted={gated['rerouted']}, approval_id={gated['approval_id']}"
+    )
 
 
 def run_vault_index_demo(temp_root: Path) -> None:
@@ -107,13 +125,19 @@ def run_vault_index_demo(temp_root: Path) -> None:
     )
 
     stats = vault_index.rebuild_fts_index(vault_root=sample_vault)
-    print(f"  Indexed notes     -> indexed={stats['indexed_count']}, skipped_private={stats['skipped_private']}")
+    print(
+        f"  Indexed notes     -> indexed={stats['indexed_count']}, skipped_private={stats['skipped_private']}"
+    )
 
-    hits = vault_index.search_fts("primary sources verification", vault_root=sample_vault)
+    hits = vault_index.search_fts(
+        "primary sources verification", vault_root=sample_vault
+    )
     print(f"  FTS5 top hit      -> {hits[0]['rel_path']} ({hits[0]['title']})")
 
     manifest = vault_index.verify_protected_manifest(vault_root=sample_vault)
-    print(f"  Protected manifest-> valid={manifest['valid']}, checked_files={manifest['checked_files']}")
+    print(
+        f"  Protected manifest-> valid={manifest['valid']}, checked_files={manifest['checked_files']}"
+    )
 
 
 def main() -> None:

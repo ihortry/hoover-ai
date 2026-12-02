@@ -40,12 +40,20 @@ _CACHED_RUNTIME_PROMPT: str | None = None
 
 def get_vault_root() -> Path:
     """Resolve the configured local Markdown knowledge vault directory."""
-    return Path(os.environ.get("HOOVER_VAULT_DIR", Path.home() / ".hoover" / "vault")).expanduser().resolve()
+    return (
+        Path(os.environ.get("HOOVER_VAULT_DIR", Path.home() / ".hoover" / "vault"))
+        .expanduser()
+        .resolve()
+    )
 
 
 def get_state_dir() -> Path:
     """Resolve the configured local state directory for SQLite index and manifest files."""
-    return Path(os.environ.get("HOOVER_STATE_DIR", Path.home() / ".hoover" / "state")).expanduser().resolve()
+    return (
+        Path(os.environ.get("HOOVER_STATE_DIR", Path.home() / ".hoover" / "state"))
+        .expanduser()
+        .resolve()
+    )
 
 
 def get_fts_db_path() -> Path:
@@ -78,10 +86,8 @@ def estimate_tokens(text: str) -> int:
 def _is_private_note(relative_path: Path, raw_text: str) -> bool:
     """Return True if a note resides in a blocked/private folder or declares a private tag."""
     for path_segment in relative_path.parts:
-        if (
-            path_segment in BLOCKED_SUBPATHS
-            or path_segment.startswith("_private")
-            or path_segment.startswith(".")
+        if path_segment in BLOCKED_SUBPATHS or path_segment.startswith(
+            ("_private", ".")
         ):
             return True
     header_sample = raw_text[:600].lower()
@@ -92,7 +98,9 @@ def _is_private_note(relative_path: Path, raw_text: str) -> bool:
     )
 
 
-def _parse_markdown_metadata(relative_path_str: str, raw_text: str) -> tuple[str, str, str, str]:
+def _parse_markdown_metadata(
+    relative_path_str: str, raw_text: str
+) -> tuple[str, str, str, str]:
     """Extract `(title, tags, headings, body_without_frontmatter)` from a Markdown note."""
     fallback_title = Path(relative_path_str).stem.replace("-", " ").replace("_", " ")
     title = fallback_title
@@ -109,11 +117,15 @@ def _parse_markdown_metadata(relative_path_str: str, raw_text: str) -> tuple[str
             if title_match:
                 title = title_match.group(1).strip().strip("\"'")
 
-            tags_match = re.search(r"^tags:\s*\[([^\]]*)\]", frontmatter_text, re.MULTILINE)
+            tags_match = re.search(
+                r"^tags:\s*\[([^\]]*)\]", frontmatter_text, re.MULTILINE
+            )
             if tags_match:
                 tags = tags_match.group(1).strip()
 
-            aliases_match = re.search(r"^aliases:\s*\[([^\]]*)\]", frontmatter_text, re.MULTILINE)
+            aliases_match = re.search(
+                r"^aliases:\s*\[([^\]]*)\]", frontmatter_text, re.MULTILINE
+            )
             if aliases_match:
                 tags = f"{tags}, {aliases_match.group(1).strip()}".strip(", ")
 
@@ -165,7 +177,9 @@ def rebuild_fts_index(
             indexed_count = 0
             skipped_private = 0
             if resolved_vault.exists():
-                for current_root, directory_names, file_names in os.walk(resolved_vault):
+                for current_root, directory_names, file_names in os.walk(
+                    resolved_vault
+                ):
                     directory_names[:] = [
                         directory
                         for directory in directory_names
@@ -178,11 +192,15 @@ def rebuild_fts_index(
                             continue
                         file_path = Path(current_root) / file_name
                         try:
-                            relative_path = file_path.resolve().relative_to(resolved_vault)
+                            relative_path = file_path.resolve().relative_to(
+                                resolved_vault
+                            )
                         except ValueError:
                             continue
                         try:
-                            raw_text = file_path.read_text(encoding="utf-8", errors="replace")
+                            raw_text = file_path.read_text(
+                                encoding="utf-8", errors="replace"
+                            )
                         except OSError:
                             continue
                         if _is_private_note(relative_path, raw_text):
@@ -190,7 +208,9 @@ def rebuild_fts_index(
                             continue
 
                         relative_path_str = relative_path.as_posix()
-                        title, tags, headings, body = _parse_markdown_metadata(relative_path_str, raw_text)
+                        title, tags, headings, body = _parse_markdown_metadata(
+                            relative_path_str, raw_text
+                        )
                         file_stat = file_path.stat()
                         cursor.execute(
                             "INSERT INTO vault_fts(rel_path, title, tags, headings, body) VALUES (?, ?, ?, ?, ?)",
@@ -236,7 +256,7 @@ def ensure_fts_index(
                 rebuild_fts_index(vault_root=vault_root, db_path=target_db)
             else:
                 _LAST_INDEX_CHECK_TS = time.time()
-        except Exception:
+        except (sqlite3.Error, OSError, TypeError):
             rebuild_fts_index(vault_root=vault_root, db_path=target_db)
 
 
@@ -272,10 +292,30 @@ def search_fts(
         return []
 
     stop_words = {
-        "the", "and", "for", "with", "what", "how", "can", "from", "into", "this", "that",
-        "що", "як", "про", "для", "або", "та", "це", "мені", "мого",
+        "the",
+        "and",
+        "for",
+        "with",
+        "what",
+        "how",
+        "can",
+        "from",
+        "into",
+        "this",
+        "that",
+        "що",
+        "як",
+        "про",
+        "для",
+        "або",
+        "та",
+        "це",
+        "мені",
+        "мого",
     }
-    filtered_tokens = [token for token in tokens if token.lower() not in stop_words] or tokens
+    filtered_tokens = [
+        token for token in tokens if token.lower() not in stop_words
+    ] or tokens
     and_expression = " AND ".join(f'"{token}"*' for token in filtered_tokens[:6])
     or_expression = " OR ".join(f'"{token}"*' for token in filtered_tokens[:8])
 
@@ -351,7 +391,9 @@ def verify_protected_manifest(
                 "protected_folders": list(PROTECTED_FOLDERS),
                 "hashes": current_hashes,
             }
-            target_manifest.write_text(json.dumps(manifest_payload, indent=2), encoding="utf-8")
+            target_manifest.write_text(
+                json.dumps(manifest_payload, indent=2), encoding="utf-8"
+            )
             try:
                 os.chmod(target_manifest, 0o600)
             except OSError:
@@ -374,7 +416,7 @@ def verify_protected_manifest(
     try:
         saved_manifest = json.loads(target_manifest.read_text(encoding="utf-8"))
         expected_hashes: dict[str, str] = saved_manifest.get("hashes", {})
-    except Exception:
+    except (OSError, ValueError, AttributeError):
         return {
             "valid": False,
             "checked_files": 0,
@@ -580,15 +622,23 @@ def route_intent_to_notes(
             if len(selected_notes) >= max_notes:
                 break
 
-    if not selected_notes and user_text.strip() and re.search(
-        r"\b(vault|note|notes|playbook|sop|rule|rules|policy|memory|index|сховищ|нотатк|правил|пам'ят|індекс)\b",
-        user_text,
-        re.IGNORECASE,
+    if (
+        not selected_notes
+        and user_text.strip()
+        and re.search(
+            r"\b(vault|note|notes|playbook|sop|rule|rules|policy|memory|index|сховищ|нотатк|правил|пам'ят|індекс)\b",
+            user_text,
+            re.IGNORECASE,
+        )
     ):
-        fts_hits = search_fts(user_text, limit=2, vault_root=vault_root, db_path=db_path)
+        fts_hits = search_fts(
+            user_text, limit=2, vault_root=vault_root, db_path=db_path
+        )
         for hit in fts_hits:
             relative_path = hit["rel_path"]
-            if relative_path not in selected_notes and len(selected_notes) < min(2, max_notes):
+            if relative_path not in selected_notes and len(selected_notes) < min(
+                2, max_notes
+            ):
                 selected_notes.append(relative_path)
                 matched_intents.append("fts5_fallback")
 
@@ -596,12 +646,16 @@ def route_intent_to_notes(
     per_note_chars = max(900, max_total_chars // max(1, len(selected_notes)))
     rendered_sections: list[str] = []
     for note_path in selected_notes:
-        section_text = _read_note_compact(note_path, max_chars=per_note_chars, vault_root=vault_root)
+        section_text = _read_note_compact(
+            note_path, max_chars=per_note_chars, vault_root=vault_root
+        )
         if section_text:
             rendered_sections.append(section_text)
 
     combined_content = "\n\n".join(rendered_sections)
-    while estimate_tokens(combined_content) > max_tokens and len(combined_content) > 400:
+    while (
+        estimate_tokens(combined_content) > max_tokens and len(combined_content) > 400
+    ):
         combined_content = combined_content[: int(len(combined_content) * 0.85)]
 
     return {
